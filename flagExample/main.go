@@ -9,6 +9,7 @@ import (
 
 const (
 	success = iota
+	_
 	fail
 )
 const (
@@ -32,8 +33,8 @@ var usages = map[string]string{
 
 func printError(msg string) {
 	// Discarding the Fprintln results is safe here: if writing to stderr fails,
-	// there is nowhere better to report it, and the non-zero exit status below
-	// still tells the caller that the program failed.
+	// there is nowhere better to report it. Callers of printError signal the
+	// failure through a non-zero exit status.
 	_, _ = fmt.Fprintln(os.Stderr, msg)
 }
 
