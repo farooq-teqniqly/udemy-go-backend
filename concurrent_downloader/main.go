@@ -18,21 +18,25 @@ type DownloadResult struct {
 	Duration time.Duration
 }
 
-func download(url, targetDir string) (result DownloadResult, err error) {
-	trimmedUrl := strings.TrimSpace(url)
+type url string
+
+type targetDir string
+
+func download(url url, targetDir targetDir) (result DownloadResult, err error) {
+	trimmedUrl := strings.TrimSpace(string(url))
 
 	if trimmedUrl == "" {
 		return result, errors.New("download url not specified")
 	}
 
-	trimmedTargetDir := strings.TrimSpace(targetDir)
+	trimmedTargetDir := strings.TrimSpace(string(targetDir))
 
 	if trimmedTargetDir == "" {
 		return result, errors.New("target directory not specified")
 	}
 
 	localFileName := filepath.Base(trimmedUrl)
-	fullPath := filepath.Join(targetDir, localFileName)
+	fullPath := filepath.Join(string(targetDir), localFileName)
 
 	file, err := os.Create(fullPath)
 
@@ -83,8 +87,8 @@ func main() {
 		log.Fatal("could not get working directory %w", err)
 	}
 
-	url := "https://file-examples.com/storage/fe8569302a6b132fea0373b/2017/10/file_example_JPG_100kB.jpg"
-	result, err := download(url, wd)
+	url := url("https://file-examples.com/storage/fe8569302a6b132fea0373b/2017/10/file_example_JPG_100kB.jpg")
+	result, err := download(url, targetDir(wd))
 
 	if err != nil {
 		log.Fatal("%w", err)
