@@ -12,23 +12,32 @@ import (
 	"time"
 )
 
-func download(url, localPath string) (err error) {
+type DownloadResult struct {
+	FullPath string
+	Size     int64
+	Duration time.Duration
+}
+
+func download(url, targetDir string) (result DownloadResult, err error) {
 	trimmedUrl := strings.TrimSpace(url)
 
 	if trimmedUrl == "" {
-		return errors.New("download url not specified")
+		return result, errors.New("download url not specified")
 	}
 
-	trimmedLocalPath := strings.TrimSpace(localPath)
+	trimmedTargetDir := strings.TrimSpace(targetDir)
 
-	if trimmedLocalPath == "" {
-		return errors.New("local path not specified")
+	if trimmedTargetDir == "" {
+		return result, errors.New("target directory not specified")
 	}
 
-	file, err := os.Create(localPath)
+	localFileName := filepath.Base(trimmedUrl)
+	fullPath := filepath.Join(targetDir, localFileName)
+
+	file, err := os.Create(fullPath)
 
 	if err != nil {
-		return err
+		return result, err
 	}
 
 	defer func() {
@@ -41,7 +50,7 @@ func download(url, localPath string) (err error) {
 	res, err := http.Get(trimmedUrl)
 
 	if err != nil {
-		return err
+		return result, err
 	}
 
 	defer func() {
@@ -49,20 +58,22 @@ func download(url, localPath string) (err error) {
 	}()
 
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("download failed with status %s", res.Status)
+		return result, fmt.Errorf("download failed with status %s", res.Status)
 	}
 
-	log.Printf("download of %s was successful and took %s", trimmedUrl, time.Since(start))
+	duration := time.Since(start)
 
 	written, err := io.Copy(file, res.Body)
 
 	if err != nil {
-		return err
+		return result, err
 	}
 
-	log.Printf("wrote %d bytes to %s", written, trimmedLocalPath)
-
-	return nil
+	return DownloadResult{
+		FullPath: fullPath,
+		Duration: duration,
+		Size:     written,
+	}, nil
 }
 
 func main() {
@@ -73,9 +84,11 @@ func main() {
 	}
 
 	url := "https://file-examples.com/storage/fe8569302a6b132fea0373b/2017/10/file_example_JPG_100kB.jpg"
-	err = download(url, filepath.Join(wd, filepath.Base(url)))
+	result, err := download(url, wd)
 
 	if err != nil {
 		log.Fatal("%w", err)
 	}
+
+	log.Printf("download successful: %+v", result)
 }
