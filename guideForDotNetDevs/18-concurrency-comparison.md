@@ -17,9 +17,8 @@ functions... onto a set of threads," and a goroutine costs "little more than the
 space" — a few kilobytes, growing and shrinking as needed, so "hundreds of thousands" can exist in one
 process — Go's M:N scheduler, many goroutines over few OS threads.
 
-A C# `Thread` is "the basic unit to which an operating system allocates processor time" — a real OS thread,
-1:1. `Task` (via `Task.Run` or the thread pool) reuses pooled OS threads instead of creating one per task,
-but each running `Task` still occupies a real thread while active — no stack-shrinking equivalent.
+A C# `Thread` is "the basic unit to which an operating system allocates processor time", 1:1 with an OS
+thread. `Task` reuses pooled threads, but a running `Task` still occupies one.
 
 ```go
 go printRandomNumber(5*time.Second, &wg) // fire-and-forget; no handle, no return value
@@ -47,21 +46,31 @@ wg.Wait()
 
 Each goroutine calls `defer wg.Done()` (`Add(-1)`) once done.
 
-The nearest C# type is `CountdownEvent`: `Signal()`/`AddCount` adjust `CurrentCount`, `Wait()` blocks until
-it reaches zero — same Add/Done/Wait shape. In practice, though, C# code fanning out a batch of `Task`s uses
-`Task.WaitAll(tasks)` instead, blocking until every `Task` in the array completes and wrapping exceptions in
+The nearest C# type is `CountdownEvent` (`Signal()`/`AddCount`, `Wait()`). In practice, C# code uses
+`Task.WaitAll(tasks)`, which blocks until every `Task` completes and wraps exceptions in
 `AggregateException`.
 
 ## 3. Why Go needs `WaitGroup` but C# usually doesn't
 
-A goroutine returns nothing — the spec confirms discarded return values — so there is no handle to wait on
-unless you build one (`WaitGroup`, or a channel). A C# `Task`/`Task<T>` *is* that handle: awaitable, and (for
-`Task<T>`) carrying the result, so `Task.WaitAll`/`Task.WhenAll` aggregate existing handles without a
-separate counter object. `WaitGroup` fills the gap left by `go` returning nothing.
+A goroutine returns nothing (the spec confirms discarded return values), so there is no handle to wait on
+unless you build one (`WaitGroup`, or a channel). A C# `Task`/`Task<T>` *is* that handle: awaitable and, for
+`Task<T>`, carrying the result.
 
 Go 1.25 added `WaitGroup.Go`, collapsing the Add/go/defer-Done triplet above into one call: "Go calls f in a
 new goroutine and adds that task to the WaitGroup. When f returns, the task is removed from the WaitGroup."
 (<https://pkg.go.dev/sync#WaitGroup>) `wg.Go(func() { ... })` replaces `wg.Add(1)` plus `defer wg.Done()`.
+
+There is no ID either, unlike `Environment.CurrentManagedThreadId` ("a unique identifier for the current
+managed thread") or `Task.CurrentId`. The Go FAQ, "Why is there no goroutine ID?": goroutines "expose no
+unique identifier, name, or data structure to the programmer" (<https://go.dev/doc/faq#no_goroutine_id>). To
+tell identical goroutines apart in logs, pass your own value in:
+
+```go
+func ping(ctx context.Context, id int, ch chan<- string) // log and send id along with "ping"
+
+wg.Go(func() { ping(ctx, 1, pinger) })
+wg.Go(func() { ping(ctx, 2, pinger) })
+```
 
 ## 4. No implicit join: `main` returning kills goroutines
 
@@ -73,9 +82,8 @@ C# differs by thread kind, not by `Task` vs. `Thread`: "Background threads are i
 threads, except that background threads do not prevent a process from terminating. Once all foreground
 threads belonging to a process have terminated, the... runtime ends the process. Any remaining background
 threads are stopped and do not complete." Thread-pool threads (most `Task` work) are background by default,
-so an un-awaited `Task` can be cut off the same way a goroutine can. An explicitly constructed `Thread`
-defaults to `IsBackground = false` (foreground) and *will* keep the process alive until it finishes — a case
-with no Go equivalent, since no goroutine can keep `main` from returning.
+so an un-awaited `Task` can be cut off like a goroutine. An explicit `Thread` defaults to foreground and
+*will* keep the process alive, which no goroutine can do.
 
 ## 5. Channels, briefly
 
@@ -90,10 +98,8 @@ C#'s `async`/`await` is a compiler transform: the Task-based asynchronous progra
 compiler handling "the hard parts," tracking what resumes a suspended method at each `await`. This creates
 two kinds of methods — `async` and not — called differently ("function coloring").
 
-Go has no such split. A `go` statement is not `Task.Run` and not an async method call — one execution model,
-the runtime transparently multiplexing blocking and non-blocking code onto OS threads underneath every
-goroutine. No `await` keyword, no second, differently-typed function version: `printRandomNumber` is called
-the same way whether behind a `go` or not.
+Go has no such split: no `await` keyword and no second function version. The runtime multiplexes goroutines
+onto OS threads, and `printRandomNumber` is called the same way with or without `go`.
 
 See [19 - Producer/consumer with channels](19-producer-consumer-with-channels.md) for the worker-pool
 shape built on these primitives.
@@ -101,6 +107,9 @@ shape built on these primitives.
 ## Sources
 
 - Go spec, Go statements (goroutine creation, discarded return values): <https://go.dev/ref/spec#Go_statements>
+- Go FAQ, Why is there no goroutine ID?: <https://go.dev/doc/faq#no_goroutine_id>
+- MS Learn, `Environment.CurrentManagedThreadId`: <https://learn.microsoft.com/en-us/dotnet/api/system.environment.currentmanagedthreadid>
+- MS Learn, `Task.CurrentId`: <https://learn.microsoft.com/en-us/dotnet/api/system.threading.tasks.task.currentid>
 - Go spec, Program execution (`main` returning exits without waiting): <https://go.dev/ref/spec#Program_execution>
 - Effective Go, Goroutines: <https://go.dev/doc/effective_go#goroutines>
 - Go FAQ, why goroutines instead of threads (M:N scheduling, stack size): <https://go.dev/doc/faq#goroutines>
@@ -112,7 +121,8 @@ shape built on these primitives.
 - MS Learn, `CountdownEvent`: <https://learn.microsoft.com/en-us/dotnet/standard/threading/countdownevent>
 - MS Learn, Task-based asynchronous programming: <https://learn.microsoft.com/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model>
 
-Fact-checked 2026-11-25 against the sources above; `WaitGroup.Go` fact-checked 2026-11-26 against
+The goroutine ID paragraph was fact-checked 2026-12-04 (its excerpt was not compiled). The rest was
+fact-checked 2026-11-25 against the sources above; `WaitGroup.Go` fact-checked 2026-11-26 against
 pkg.go.dev/sync — its doc text is confirmed but does not itself spell out that it calls `Add`/`defer Done`
 internally. **Unverified:** the exact wording of `Task.WaitAll` blocking the calling thread (confirmed in
 Learn Q&A/overview pages, not the API reference page itself); that the C# compiler generates an

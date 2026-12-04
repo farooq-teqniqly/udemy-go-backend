@@ -25,9 +25,10 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
 | [15 - Documenting code](15-documenting-code.md) | `///` XML comments, `<summary>`, `<param>` | Plain `//` doc comments above declarations, full sentences starting with the name; read by `go doc` and pkg.go.dev. |
 | [16 - Running benchmarks](16-running-benchmarks.md) | BenchmarkDotNet, `[Benchmark]`, `[Params]`, `[MemoryDiagnoser]` | Built in: `BenchmarkXxx(b *testing.B)` with `b.Loop()`, `go test -bench`, `b.Run` for sizes, `benchstat` to compare runs. |
 | [17 - Stepping through code in VS Code](17-debugging-in-vscode.md) | Visual Studio debugger, F9/F10/F11, Locals/Watch/Call Stack | Same keys, but the debugger is Delve driven by the Go extension; Call Stack lists goroutines; `launch.json` `program` points at the package. |
-| [18 - Concurrency: goroutines vs. Tasks/Threads](18-concurrency-comparison.md) | `Thread`, `Task`/`Task.Run`, `async`/`await`, `Task.WaitAll` | M:N-scheduled goroutines via `go`; no return value or handle, so `sync.WaitGroup`/channels fill the gap; `main` returning does not wait for goroutines. |
+| [18 - Concurrency: goroutines vs. Tasks/Threads](18-concurrency-comparison.md) | `Thread`, `Task`/`Task.Run`, `async`/`await`, `Task.WaitAll` | M:N-scheduled goroutines via `go`; no return value, handle or ID, so `sync.WaitGroup`/channels fill the gap; `main` returning does not wait for goroutines. |
 | [19 - Producer/consumer with channels](19-producer-consumer-with-channels.md) | `System.Threading.Channels.Channel<T>`, `Writer.Complete()` | Worker pool: `close()` signals done, `range` drains then stops; only the sender closes, or it's a panic; unclosed channels deadlock. |
 | [20 - Required flags and writing to stderr](20-required-flags-and-stderr.md) | System.CommandLine `Required = true`, `Console.Error` | `flag` documents no required setting; check after `Parse`, write with `fmt.Fprintln(os.Stderr, ...)`, exit non-zero. |
+| [21 - Cancellation with `context`](21-cancellation-with-context.md) | `CancellationTokenSource`, `CancellationToken` | `context.WithCancel`; watch `ctx.Done()` in `select`; cooperative, `cancel` does not wait, and `Done` has no priority. |
 
 ## Conventions
 
@@ -35,7 +36,8 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
   Google Go Style Guide, pkg.go.dev, Go issues).
 - Claims that could not be confirmed from a source are marked **Unverified**.
 - Check the Go spec first for language-behavior claims.
-- Last fact-checked against Go 1.27.3 on 2026-12-02 for doc 20, on 2026-11-26 for doc 19 and the `WaitGroup.Go` addition to doc 18
+- Last fact-checked against Go 1.27.3 on 2026-12-04 for doc 21 (fetched pages; the safe-shutdown program was
+  vetted and run) and the goroutine ID addition to doc 18, on 2026-12-02 for doc 20, on 2026-11-26 for doc 19 and the `WaitGroup.Go` addition to doc 18
   (Go spec, `sync` package doc, MS Learn `ChannelWriter<T>.Complete`, fetched directly), on 2026-11-25 for
   the rest of doc 18 (Go spec, `sync` package doc, Go FAQ, Go Tour, and MS Learn pages fetched directly), on
   2026-11-15 for docs 16 and 17 (doc 17 from fetched pages only; its `launch.json` was not run), and on
