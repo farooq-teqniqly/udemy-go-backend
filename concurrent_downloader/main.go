@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -46,6 +47,10 @@ func download(url url, targetDir targetDir) (result DownloadResult, err error) {
 
 	defer func() {
 		err = errors.Join(err, file.Close())
+
+		if err != nil {
+			err = errors.Join(err, os.Remove(fullPath))
+		}
 	}()
 
 	log.Printf("downloading %s...", trimmedUrl)
@@ -87,12 +92,25 @@ func main() {
 		log.Fatal("could not get working directory %w", err)
 	}
 
-	url := url("https://file-examples.com/storage/fe8569302a6b132fea0373b/2017/10/file_example_JPG_100kB.jpg")
-	result, err := download(url, targetDir(wd))
+	urls := []url{url("https://file-examples.com/wp-content/storage/2017/10/file_example_JPG_1MB.jpg"),
+		url("https://file-examples.com/wp-content/storage/2017/10/file_example_JPG_2500kB.jpg")}
 
-	if err != nil {
-		log.Fatal("%w", err)
+	var wg sync.WaitGroup
+
+	for _, u := range urls {
+		wg.Go(func() {
+			result, err := download(u, targetDir(wd))
+
+			if err != nil {
+				log.Print(fmt.Errorf("%w", err))
+				return
+			}
+
+			log.Printf("download successful: %+v", result)
+		})
 	}
 
-	log.Printf("download successful: %+v", result)
+	wg.Wait()
+
+	log.Printf("done")
 }
