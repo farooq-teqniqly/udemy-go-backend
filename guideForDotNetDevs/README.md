@@ -30,6 +30,7 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
 | [20 - Required flags and writing to stderr](20-required-flags-and-stderr.md) | System.CommandLine `Required = true`, `Console.Error` | `flag` documents no required setting; check after `Parse`, write with `fmt.Fprintln(os.Stderr, ...)`, exit non-zero. |
 | [21 - Cancellation with `context`](21-cancellation-with-context.md) | `CancellationTokenSource`, `CancellationToken` | `context.WithCancel`; watch `ctx.Done()` in `select`; cooperative, `cancel` does not wait, and `Done` has no priority. |
 | [22 - Deleting a partial file on failure](22-cleanup-on-failure.md) | `try`/`catch` + `File.Delete` + `throw` | A deferred literal checks the named `err` result; close, then `os.Remove`. |
+| [23 - Making HTTP code testable](23-testable-http-code.md) | `IDownloader`, fake `HttpMessageHandler`, xUnit | Pass `ctx` and `*http.Client`; test against `httptest` with `t.TempDir`; keep `main` thin. |
 
 ## Conventions
 
@@ -38,7 +39,7 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
 - Claims that could not be confirmed from a source are marked **Unverified**.
 - Check the Go spec first for language-behavior claims.
 - Last fact-checked against Go 1.27.3 on 2026-12-05 for doc 22 (fetched pages; the Go and C# patterns were
-  run). Earlier: on 2026-12-04 for doc 21 (fetched pages; the safe-shutdown program was
+  run) and for doc 23 (fetched pages; the Go test snippet was run, the C# patterns were not). Earlier: on 2026-12-04 for doc 21 (fetched pages; the safe-shutdown program was
   vetted and run) and the goroutine ID addition to doc 18, on 2026-12-02 for doc 20, on 2026-11-26 for doc 19 and the `WaitGroup.Go` addition to doc 18
   (Go spec, `sync` package doc, MS Learn `ChannelWriter<T>.Complete`, fetched directly), on 2026-11-25 for
   the rest of doc 18 (Go spec, `sync` package doc, Go FAQ, Go Tour, and MS Learn pages fetched directly), on
