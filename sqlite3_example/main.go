@@ -269,7 +269,7 @@ func run() (err error) {
 	fmt.Println("Recently created users:")
 
 	for _, u := range recentlyCreatedUsers {
-		fmt.Printf("%v", u)
+		fmt.Printf("%v\n", &u)
 	}
 
 	return nil
