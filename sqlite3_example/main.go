@@ -73,6 +73,11 @@ type userDTO struct {
 	createdAt time.Time
 }
 
+func (u *userDTO) String() string {
+	return fmt.Sprintf("id=%d;name=%s;email=%s;createdAt=%s",
+		u.id, u.name, u.email, u.createdAt.Format(time.RFC3339))
+}
+
 func createUser(name, email, password string, db *sql.DB) (*userDTO, error) {
 	trimmedName := strings.TrimSpace(name)
 
@@ -146,6 +151,64 @@ func getUser(id int, db *sql.DB) (*userDTO, error) {
 	return &dto, nil
 }
 
+func getUsersCreatedInLast24Hours(db *sql.DB) (users []userDTO, err error) {
+	const stmt = `
+		SELECT id, name, email, created_at FROM users
+		WHERE created_at >= datetime('now', '-24 hours')
+		ORDER BY created_at, id`
+
+	rows, err := db.Query(stmt)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil {
+			users, err = nil, errors.Join(err, closeErr)
+		}
+	}()
+
+	for rows.Next() {
+		var dto userDTO
+
+		if err := rows.Scan(&dto.id, &dto.name, &dto.email, &dto.createdAt); err != nil {
+			return nil, err
+		}
+
+		users = append(users, dto)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
+func createUsers(db *sql.DB) {
+	for i := 1; i <= 10; i++ {
+		name := fmt.Sprintf("farooq-%d", i)
+		email := fmt.Sprintf("%s@foo.com", name)
+		password := fmt.Sprintf("%s%s", name, email)
+		user, err := createUser(name, email, password, db)
+
+		if userNotFound, ok := errors.AsType[*UserNotFoundError](err); ok {
+			log.Printf("no user with id %d", userNotFound.id)
+		} else if err != nil {
+			log.Printf("could not create user: %v", err)
+		}
+
+		if err != nil {
+			continue
+		}
+
+		log.Printf("user created: %v", user)
+
+		time.Sleep(1 * time.Second)
+	}
+}
+
 func main() {
 	if err := run(); err != nil {
 		log.Fatal(err)
@@ -193,26 +256,20 @@ func run() (err error) {
 
 	log.Println("users table created")
 
-	for i := 1; i <= 10; i++ {
-		name := fmt.Sprintf("farooq-%d", i)
-		email := fmt.Sprintf("%s@foo.com", name)
-		password := fmt.Sprintf("%s%s", name, email)
-		user, err := createUser(name, email, password, db)
+	createUsers(db)
 
-		if userNotFound, ok := errors.AsType[*UserNotFoundError](err); ok {
-			log.Printf("no user with id %d", userNotFound.id)
-		} else if err != nil {
-			log.Printf("could not create user: %v", err)
-		}
+	fmt.Println()
 
-		if err != nil {
-			continue
-		}
+	recentlyCreatedUsers, err := getUsersCreatedInLast24Hours(db)
 
-		log.Printf("user created: id=%d;name=%s;email=%s;createdAt=%s",
-			user.id, user.name, user.email, user.createdAt.Format(time.RFC3339))
+	if err != nil {
+		return err
+	}
 
-		time.Sleep(1 * time.Second)
+	fmt.Println("Recently created users:")
+
+	for _, u := range recentlyCreatedUsers {
+		fmt.Printf("%v", u)
 	}
 
 	return nil

@@ -35,6 +35,7 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
 | [25 - `go.sum` and source control](25-go-sum.md) | `packages.lock.json` | Commit `go.sum`; it verifies downloads and is not a lock file. |
 | [26 - Password hashing](26-password-hashing.md) | ASP.NET Core Identity `PasswordHasher<TUser>` | `x/crypto/bcrypt` salts and verifies for you; with Argon2id you write salt, encoding and verify. |
 | [27 - `main` and `run`](27-main-run-pattern.md) | `Environment.Exit` skipping `finally` | `log.Fatal` skips defers; do the work in `run() error` and exit only in `main`. |
+| [28 - Querying multiple rows](28-querying-multiple-rows.md) | `while (reader.Read())` | `for rows.Next()`, then check `rows.Err()`; SQLite compares dates as text. |
 
 ## Conventions
 
@@ -42,7 +43,8 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
   Google Go Style Guide, pkg.go.dev, Go issues).
 - Claims that could not be confirmed from a source are marked **Unverified**.
 - Check the Go spec first for language-behavior claims.
-- Last fact-checked on 2026-12-05 for doc 27 (fetched pages; the `main`/`run` pattern was run as
+- Last fact-checked on 2026-12-05 for doc 28 (fetched pages and local module source; the function
+  was tested, the C# side was not; includes the value-vs-pointer slice section), for doc 27 (fetched pages; the `main`/`run` pattern was run as
   part of `sqlite3_example`, success path only) and the RFC3339 addition to doc 10 (fetched pages;
   the Go snippet was run, the C# side was not). Also on 2026-12-05 for doc 26 (fetched pages; the Go code was vetted and run, the C#
   side was not) and doc 25 (fetched pages). Also against Go 1.27.3 on 2026-12-05 for doc 24 (fetched pages; the MSYS2 install
