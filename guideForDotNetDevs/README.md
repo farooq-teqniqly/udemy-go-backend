@@ -31,6 +31,11 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
 | [21 - Cancellation with `context`](21-cancellation-with-context.md) | `CancellationTokenSource`, `CancellationToken` | `context.WithCancel`; watch `ctx.Done()` in `select`; cooperative, `cancel` does not wait, and `Done` has no priority. |
 | [22 - Deleting a partial file on failure](22-cleanup-on-failure.md) | `try`/`catch` + `File.Delete` + `throw` | A deferred literal checks the named `err` result; close, then `os.Remove`. |
 | [23 - Making HTTP code testable](23-testable-http-code.md) | `IDownloader`, fake `HttpMessageHandler`, xUnit | Pass `ctx` and `*http.Client`; test against `httptest` with `t.TempDir`; keep `main` thin. |
+| [24 - cgo and native dependencies](24-cgo-and-sqlite.md) | `Microsoft.Data.Sqlite` from NuGet just runs | `go-sqlite3` needs cgo and gcc (with cgo off, it fails at run time with a stub error); `modernc.org/sqlite` is cgo-free. |
+| [25 - `go.sum` and source control](25-go-sum.md) | `packages.lock.json` | Commit `go.sum`; it verifies downloads and is not a lock file. |
+| [26 - Password hashing](26-password-hashing.md) | ASP.NET Core Identity `PasswordHasher<TUser>` | `x/crypto/bcrypt` salts and verifies for you; with Argon2id you write salt, encoding and verify. |
+| [27 - `main` and `run`](27-main-run-pattern.md) | `Environment.Exit` skipping `finally` | `log.Fatal` skips defers; do the work in `run() error` and exit only in `main`. |
+| [28 - Querying multiple rows](28-querying-multiple-rows.md) | `while (reader.Read())` | `for rows.Next()`, then check `rows.Err()`; SQLite compares dates as text. |
 
 ## Conventions
 
@@ -38,7 +43,12 @@ equivalent (or the lack of one), and cites the source. Examples use the `Employe
   Google Go Style Guide, pkg.go.dev, Go issues).
 - Claims that could not be confirmed from a source are marked **Unverified**.
 - Check the Go spec first for language-behavior claims.
-- Last fact-checked against Go 1.27.3 on 2026-12-05 for doc 22 (fetched pages; the Go and C# patterns were
+- Last fact-checked on 2026-12-05 for doc 28 (fetched pages and local module source; the function
+  was tested, the C# side was not; includes the value-vs-pointer slice section), for doc 27 (fetched pages; the `main`/`run` pattern was run as
+  part of `sqlite3_example`, success path only) and the RFC3339 addition to doc 10 (fetched pages;
+  the Go snippet was run, the C# side was not). Also on 2026-12-05 for doc 26 (fetched pages; the Go code was vetted and run, the C#
+  side was not) and doc 25 (fetched pages). Also against Go 1.27.3 on 2026-12-05 for doc 24 (fetched pages; the MSYS2 install
+  steps and the program were run, the `modernc.org/sqlite` swap was not), for doc 22 (fetched pages; the Go and C# patterns were
   run) and for doc 23 (fetched pages; the Go test snippet was run, the C# patterns were not). Earlier: on 2026-12-04 for doc 21 (fetched pages; the safe-shutdown program was
   vetted and run) and the goroutine ID addition to doc 18, on 2026-12-02 for doc 20, on 2026-11-26 for doc 19 and the `WaitGroup.Go` addition to doc 18
   (Go spec, `sync` package doc, MS Learn `ChannelWriter<T>.Complete`, fetched directly), on 2026-11-25 for
